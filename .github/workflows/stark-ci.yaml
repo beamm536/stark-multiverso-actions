@@ -1,11 +1,4 @@
-# nombre de nuestro flujo de trabajo
 name: STARK - Control del Multiverso
-
-# cuando se ejecuta (on) 
-# -- cada vez que enviemos un push en main, el fljo de trabajo se actica
-# -- cuando alguien abra una solicitud - pull request, tambien se va a ejecutar nuestro flujo de trabajo
-# -- workflow_dispatch - permite. ejecutar el flujo de forma manual desde la interfaz
-
 
 on:
   push:
@@ -18,39 +11,70 @@ on:
 
   workflow_dispatch:
 
-# nuestro flujo de trabajo tiene permisos de lectura, lo esencial para que pueda acceder al contenido del repo y probarlo sin que se modifique nada
 permissions:
   contents: read
 
-# define un bloque de trabajo y va a estar usando en este caso un servidor virtual gratuito de ubuntu para ejecutar todo lo que le sigue
 jobs:
-  comprobar-multiverso:
 
-    name: Comprobar seguridad del multiverso
-
+  validar-codigo:
+    name: Validar sintaxis Python
     runs-on: ubuntu-latest
 
-    #trabajos que se van a ejecutar de forma secuencial
     steps:
-        #clona el repositorio al servidor virtual de ubuntu
-      - name: Descargar código
+      - name: Descargar repositorio
         uses: actions/checkout@v6
-        
-        #instala python en el servidor 
-      - name: Instalar Python
+
+      - name: Configurar Python
         uses: actions/setup-python@v6
         with:
           python-version: '3.12'
 
-          # se ejecutan comandos en la terminal de linux - RUN > que unicamente imprime mensajes de texto y comprueba la version de python que hemos instalado
-      - name: Mostrar información
+      - name: Comprobar sintaxis
         run: |
-          echo "Iniciando STARK-CI"
-          python --version
-          echo "Verificando el multiverso"
+          python -m py_compile multiverso.py
+          python -m py_compile generar_informe.py
+
+  ejecutar-pruebas:
+    name: Ejecutar pruebas unitarias
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v6
+
+      - name: Configurar Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
 
       - name: Ejecutar pruebas
-        run: python -m unittest discover -s tests -v
+        run: |
+          python -m unittest discover -s tests -v
 
-      - name: Misión completada
-        run: echo "El multiverso ha superado las pruebas"
+  generar-informe:
+    name: Generar informe del multiverso
+    runs-on: ubuntu-latest
+
+    needs:
+      - validar-codigo
+      - ejecutar-pruebas
+
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v6
+
+      - name: Configurar Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - name: Generar informe
+        run: python generar_informe.py
+
+      - name: Guardar informe descargable
+        uses: actions/upload-artifact@v4
+        with:
+          name: informe-stark-multiverso
+          path: informe_multiverso.txt
+          if-no-files-found: error
+          retention-days: 7
