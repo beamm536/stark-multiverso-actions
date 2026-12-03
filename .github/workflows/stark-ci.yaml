@@ -1,0 +1,56 @@
+# nombre de nuestro flujo de trabajo
+name: STARK - Control del Multiverso
+
+# cuando se ejecuta (on) 
+# -- cada vez que enviemos un push en main, el fljo de trabajo se actica
+# -- cuando alguien abra una solicitud - pull request, tambien se va a ejecutar nuestro flujo de trabajo
+# -- workflow_dispatch - permite. ejecutar el flujo de forma manual desde la interfaz
+
+
+on:
+  push:
+    branches:
+      - main
+
+  pull_request:
+    branches:
+      - main
+
+  workflow_dispatch:
+
+# nuestro flujo de trabajo tiene permisos de lectura, lo esencial para que pueda acceder al contenido del repo y probarlo sin que se modifique nada
+permissions:
+  contents: read
+
+# define un bloque de trabajo y va a estar usando en este caso un servidor virtual gratuito de ubuntu para ejecutar todo lo que le sigue
+jobs:
+  comprobar-multiverso:
+
+    name: Comprobar seguridad del multiverso
+
+    runs-on: ubuntu-latest
+
+    #trabajos que se van a ejecutar de forma secuencial
+    steps:
+        #clona el repositorio al servidor virtual de ubuntu
+      - name: Descargar código
+        uses: actions/checkout@v6
+        
+        #instala python en el servidor 
+      - name: Instalar Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+          # se ejecutan comandos en la terminal de linux - RUN > que unicamente imprime mensajes de texto y comprueba la version de python que hemos instalado
+      - name: Mostrar información
+        run: |
+          echo "Iniciando STARK-CI"
+          python --version
+          echo "Verificando el multiverso"
+
+      - name: Ejecutar pruebas
+        run: python -m unittest discover -s tests -v
+
+      - name: Misión completada
+        run: echo "El multiverso ha superado las pruebas"
